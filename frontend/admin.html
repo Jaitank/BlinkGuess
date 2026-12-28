@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#09090D" />
+  <title>Blink Guess — Admin CMS</title>
+  <link rel="stylesheet" href="/css/admin.css" />
+</head>
+<body>
+  <!-- AD-01: Access Gate -->
+  <div class="auth-overlay" id="authGate">
+    <form class="auth-card" id="authForm">
+      <div class="auth-brand">
+        <span class="brand-eye" aria-hidden="true"></span>
+        <span>BLINK <strong>GUESS</strong></span>
+      </div>
+      <h1>Admin CMS</h1>
+      <p class="auth-sub">Enter your Admin PIN to manage topics, questions, and JSON snapshots.</p>
+      <label class="field-label" for="pinInput">Admin PIN</label>
+      <input
+        type="password"
+        id="pinInput"
+        class="input"
+        placeholder="Enter PIN (default: 1234)"
+        autocomplete="current-password"
+        required
+      />
+      <p class="form-error hidden" id="authError"></p>
+      <button type="submit" class="btn btn-primary full-width" id="authSubmitBtn">Unlock Dashboard</button>
+      <a href="/" class="auth-back-link">← Back to Player App</a>
+    </form>
+  </div>
+
+  <!-- Main Admin Shell -->
+  <div class="admin-shell hidden" id="adminShell">
+    <header class="admin-header">
+      <div class="header-left">
+        <a href="/" class="brand-link" title="Open Player App">
+          <span class="brand-eye" aria-hidden="true"></span>
+          <span class="brand-text">BLINK <strong>GUESS</strong></span>
+        </a>
+        <span class="badge-admin">CMS</span>
+      </div>
+
+      <div class="header-actions">
+        <a href="/" class="btn btn-ghost btn-sm">Play App ↗</a>
+        <button type="button" class="btn btn-secondary btn-sm" id="exportBtn">Export JSON</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="openImportBtn">Import JSON</button>
+        <button type="button" class="btn btn-danger-outline btn-sm" id="resetSeedBtn">Reset to Seed</button>
+        <button type="button" class="btn btn-ghost btn-sm" id="logoutBtn">Sign Out</button>
+      </div>
+    </header>
+
+    <!-- Stats Strip -->
+    <section class="stats-grid" id="statsGrid" aria-label="Database summary">
+      <div class="stat-card">
+        <span class="stat-label">Active Topics</span>
+        <strong class="stat-val" id="statTopics">—</strong>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Active Questions</span>
+        <strong class="stat-val" id="statQuestions">—</strong>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Difficulty Mix (E / M / H)</span>
+        <strong class="stat-val" id="statDiffMix">—</strong>
+      </div>
+    </section>
+
+    <!-- Tabs -->
+    <div class="tabs-bar">
+      <div class="tabs" role="tablist">
+        <button type="button" class="tab active" role="tab" aria-selected="true" data-tab="questions">
+          Questions
+        </button>
+        <button type="button" class="tab" role="tab" aria-selected="false" data-tab="topics">
+          Topics
+        </button>
+      </div>
+
+      <div class="tabs-right">
+        <button type="button" class="btn btn-primary" id="newQuestionBtn">+ New Question</button>
+        <button type="button" class="btn btn-primary hidden" id="newTopicBtn">+ New Topic</button>
+      </div>
+    </div>
+
+    <!-- Questions Panel -->
+    <section class="panel active" id="questionsPanel">
+      <div class="toolbar">
+        <input
+          type="search"
+          id="searchInput"
+          class="input search-input"
+          placeholder="Search clue, options, or ID..."
+          aria-label="Search questions"
+        />
+        <select id="filterTopic" class="input select-input" aria-label="Filter by topic">
+          <option value="">All Topics</option>
+        </select>
+        <select id="filterDifficulty" class="input select-input" aria-label="Filter by difficulty">
+          <option value="">All Levels</option>
+          <option value="1">Easy (1)</option>
+          <option value="2">Medium (2)</option>
+          <option value="3">Hard (3)</option>
+        </select>
+        <select id="filterStatus" class="input select-input" aria-label="Filter by status">
+          <option value="">All Status</option>
+          <option value="1">Active</option>
+          <option value="0">Archived</option>
+        </select>
+      </div>
+
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Topic</th>
+              <th>Diff</th>
+              <th>Clue &amp; Options</th>
+              <th>Status</th>
+              <th class="col-actions">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="questionsTbody">
+            <tr><td colspan="6" class="empty-cell">Loading questions…</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="pagination-bar">
+        <span class="pagination-info" id="paginationInfo">0 results</span>
+        <div class="pagination-controls">
+          <button type="button" class="btn btn-secondary btn-sm" id="prevPageBtn" disabled>← Prev</button>
+          <span class="page-indicator" id="pageIndicator">Page 1 / 1</span>
+          <button type="button" class="btn btn-secondary btn-sm" id="nextPageBtn" disabled>Next →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Topics Panel -->
+    <section class="panel" id="topicsPanel">
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Topic</th>
+              <th>ID (Slug)</th>
+              <th>Category</th>
+              <th>Questions</th>
+              <th>Persona Titles (Low / Mid / High)</th>
+              <th>Status</th>
+              <th class="col-actions">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="topicsTbody">
+            <tr><td colspan="7" class="empty-cell">Loading topics…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <!-- Modal: Question Create / Edit / Duplicate -->
+  <div class="modal-backdrop hidden" id="questionModal" role="dialog" aria-modal="true" aria-labelledby="questionModalTitle">
+    <div class="modal-card modal-lg">
+      <div class="modal-header">
+        <h2 id="questionModalTitle">New Question</h2>
+        <button type="button" class="modal-close" data-close="questionModal" aria-label="Close">×</button>
+      </div>
+      <form id="questionForm" class="modal-body">
+        <div class="form-row-3">
+          <div class="field">
+            <label class="field-label" for="qIdInput">ID (optional for new)</label>
+            <input type="text" id="qIdInput" class="input" placeholder="auto-generated" />
+          </div>
+          <div class="field">
+            <label class="field-label" for="qTopicInput">Topic *</label>
+            <select id="qTopicInput" class="input" required></select>
+          </div>
+          <div class="field">
+            <label class="field-label" for="qDiffInput">Difficulty *</label>
+            <select id="qDiffInput" class="input" required>
+              <option value="1">1 — Easy (5.0s)</option>
+              <option value="2">2 — Medium (4.0s)</option>
+              <option value="3">3 — Hard (3.5s)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="label-between">
+            <label class="field-label" for="qClueInput">Clue Line (10–180 chars) *</label>
+            <span class="char-count" id="qClueCount">0 / 180</span>
+          </div>
+          <textarea id="qClueInput" class="input textarea" rows="2" maxlength="180" required placeholder="Short punchy clue line shown before it blurs out..."></textarea>
+        </div>
+
+        <div class="field">
+          <label class="field-label">Options (3 unique) — select the correct answer *</label>
+          <div class="options-editor">
+            <label class="option-edit-row">
+              <input type="radio" name="qAnswer" value="0" checked />
+              <span class="opt-idx">0</span>
+              <input type="text" id="qOpt0" class="input" required placeholder="Option 0" />
+            </label>
+            <label class="option-edit-row">
+              <input type="radio" name="qAnswer" value="1" />
+              <span class="opt-idx">1</span>
+              <input type="text" id="qOpt1" class="input" required placeholder="Option 1" />
+            </label>
+            <label class="option-edit-row">
+              <input type="radio" name="qAnswer" value="2" />
+              <span class="opt-idx">2</span>
+              <input type="text" id="qOpt2" class="input" required placeholder="Option 2" />
+            </label>
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="qFactInput">Fun Fact (shown during 1.5s feedback)</label>
+          <input type="text" id="qFactInput" class="input" maxlength="260" placeholder="Optional bite-sized trivia fact..." />
+        </div>
+
+        <div class="form-row-2">
+          <div class="field">
+            <label class="field-label" for="qSourceInput">Source</label>
+            <select id="qSourceInput" class="input">
+              <option value="admin">admin</option>
+              <option value="seed">seed</option>
+              <option value="ai">ai</option>
+            </select>
+          </div>
+          <div class="field checkbox-field">
+            <label class="toggle-label">
+              <input type="checkbox" id="qActiveInput" checked />
+              <span>Active (visible in game sessions)</span>
+            </label>
+          </div>
+        </div>
+
+        <p class="form-error hidden" id="questionFormError"></p>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close="questionModal">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="saveQuestionBtn">Save Question</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Topic Create / Edit -->
+  <div class="modal-backdrop hidden" id="topicModal" role="dialog" aria-modal="true" aria-labelledby="topicModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="topicModalTitle">New Topic</h2>
+        <button type="button" class="modal-close" data-close="topicModal" aria-label="Close">×</button>
+      </div>
+      <form id="topicForm" class="modal-body">
+        <div class="form-row-2">
+          <div class="field">
+            <label class="field-label" for="tIdInput">Slug ID *</label>
+            <input type="text" id="tIdInput" class="input" required placeholder="e.g. sci_fi" />
+          </div>
+          <div class="field">
+            <label class="field-label" for="tNameInput">Display Name *</label>
+            <input type="text" id="tNameInput" class="input" required placeholder="e.g. Sci-Fi Classics" />
+          </div>
+        </div>
+
+        <div class="form-row-3">
+          <div class="field">
+            <label class="field-label" for="tCategoryInput">Category *</label>
+            <select id="tCategoryInput" class="input" required>
+              <option value="Entertainment">Entertainment</option>
+              <option value="Sports">Sports</option>
+              <option value="Study Grind">Study Grind</option>
+            </select>
+          </div>
+          <div class="field">
+            <label class="field-label" for="tIconInput">Icon (Emoji) *</label>
+            <input type="text" id="tIconInput" class="input" maxlength="12" value="🎯" required />
+          </div>
+          <div class="field">
+            <label class="field-label" for="tAccentHex">Accent Hex *</label>
+            <div class="color-row">
+              <input type="color" id="tAccentPicker" value="#6366F1" aria-label="Pick accent color" />
+              <input type="text" id="tAccentHex" class="input" value="#6366F1" required pattern="^#[0-9A-Fa-f]{6}$" />
+            </div>
+          </div>
+        </div>
+
+        <div class="form-row-3">
+          <div class="field">
+            <label class="field-label" for="tTitleLow">Title Low (&lt;50%) *</label>
+            <input type="text" id="tTitleLow" class="input" required placeholder="Rookie" />
+          </div>
+          <div class="field">
+            <label class="field-label" for="tTitleMid">Title Mid (50–79%) *</label>
+            <input type="text" id="tTitleMid" class="input" required placeholder="Regular" />
+          </div>
+          <div class="field">
+            <label class="field-label" for="tTitleHigh">Title High (80%+) *</label>
+            <input type="text" id="tTitleHigh" class="input" required placeholder="Legend" />
+          </div>
+        </div>
+
+        <div class="field checkbox-field">
+          <label class="toggle-label">
+            <input type="checkbox" id="tActiveInput" checked />
+            <span>Active (shown on Topic Hub)</span>
+          </label>
+        </div>
+
+        <p class="form-error hidden" id="topicFormError"></p>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close="topicModal">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="saveTopicBtn">Save Topic</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Bulk JSON Import -->
+  <div class="modal-backdrop hidden" id="importModal" role="dialog" aria-modal="true" aria-labelledby="importModalTitle">
+    <div class="modal-card modal-lg">
+      <div class="modal-header">
+        <h2 id="importModalTitle">Bulk JSON Import</h2>
+        <button type="button" class="modal-close" data-close="importModal" aria-label="Close">×</button>
+      </div>
+      <div class="modal-body">
+        <p class="helper-text">
+          Upload or paste a JSON snapshot (<code>{"topics": [...], "questions": [...]}</code> or an array of questions). Valid rows are upserted immediately; invalid rows are reported below.
+        </p>
+        <div class="file-row">
+          <input type="file" id="importFileInput" accept=".json,application/json" class="file-input" />
+        </div>
+        <textarea id="importJsonInput" class="input textarea mono" rows="10" placeholder='{"topics": [], "questions": []}'></textarea>
+        <div class="import-report hidden" id="importReport"></div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close="importModal">Close</button>
+          <button type="button" class="btn btn-primary" id="runImportBtn">Validate &amp; Import</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="adminToast" role="status" aria-live="polite"></div>
+
+  <script src="/js/admin.js"></script>
+</body>
+</html>
